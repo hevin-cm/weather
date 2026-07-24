@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Weather Dashboard</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f0f4f8;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .card {
+      background: #ffffff;
+      padding: 2rem;
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+      width: 320px;
+      text-align: center;
+    }
+    input {
+      width: 70%;
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+    button {
+      padding: 8px 12px;
+      background-color: #007bff;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #0056b3;
+    }
+    .weather-info {
+      margin-top: 20px;
+    }
+    .temp {
+      font-size: 2.5rem;
+      font-weight: bold;
+      color: #333;
+    }
+    .error {
+      color: red;
+      margin-top: 15px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h2>Weather Search</h2>
+    <div>
+      <input type="text" id="cityInput" placeholder="Enter city (e.g. London)" />
+      <button onclick="getWeather()">Search</button>
+    </div>
+
+    <div id="result" class="weather-info">
+      <p>Enter a city to see current weather.</p>
+    </div>
+  </div>
+
+  <script>
+    async function getWeather() {
+      const city = document.getElementById('cityInput').value.trim();
+      const resultDiv = document.getElementById('result');
+
+      if (!city) {
+        resultDiv.innerHTML = '<p class="error">Please enter a city name.</p>';
+        return;
+      }
+
+      resultDiv.innerHTML = '<p>Fetching data...</p>';
+
+      try {
+        // Step 1: Geocoding API to convert city name to coordinates
+        const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`;
+        const geoResponse = await fetch(geoUrl);
+        const geoData = await geoResponse.json();
+
+        if (!geoData.results || geoData.results.length === 0) {
+          resultDiv.innerHTML = '<p class="error">City not found!</p>';
+          return;
+        }
+
+        const { latitude, longitude, name, country } = geoData.results[0];
+
+        // Step 2: Fetch weather data using coordinates
+        const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true`;
+        const weatherResponse = await fetch(weatherUrl);
+        const weatherData = await weatherResponse.json();
+
+        const temp = weatherData.current_weather.temperature;
+        const windspeed = weatherData.current_weather.windspeed;
+
+        // Step 3: Render results in HTML
+        resultDiv.innerHTML = `
+          <h3>${name}, ${country}</h3>
+          <div class="temp">${temp}°C</div>
+          <p>💨 Wind Speed: ${windspeed} km/h</p>
+        `;
+      } catch (error) {
+        resultDiv.innerHTML = '<p class="error">Failed to fetch weather data. Check your connection.</p>';
+        console.error(error);
+      }
+    }
+  </script>
+
+</body>
+</html>
